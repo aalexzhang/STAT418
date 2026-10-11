@@ -1,0 +1,6 @@
+# Offline cube build and tests; not installed in the image.
+-r requirements.txt
+netCDF4==1.7.4
+pyarrow==24.0.0
+pytest==9.0.3
+httpx==0.28.1

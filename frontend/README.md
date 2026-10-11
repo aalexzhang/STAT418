@@ -1,16 +1,23 @@
 # Frontend — Streamlit App
 
-Interactive map interface for exploring predicted Northern Gannet range.
+Interactive map of predicted Northern Gannet habitat suitability.
 
 ## Features
-- Year slider (1970–2030)
 - Month slider with named months
-- Compare mode: side-by-side two-year view
-- Cartopy map with probability heatmap overlay
+- Period selector and compare mode (present | future | difference map), shown only
+  when the API's `/health` lists a future period
+- Cartopy map of the 0.25° ocean grid; Natural Earth shapefiles are baked into the image
 - Cached API calls via st.cache_data
 
 ## Run Locally
 ```bash
 streamlit run streamlit_app.py
 ```
-Requires `API_URL` environment variable pointing to the FastAPI service.
+Requires the `API_URL` environment variable to point at the FastAPI base URL
+(e.g. `http://localhost:8000`).
+
+## Container
+```bash
+podman build -t gannet-app:0.2.0 .
+podman run -p 8501:8501 --cpus 1 --memory 2g -e API_URL=http://host.containers.internal:8000 gannet-app:0.2.0
+```

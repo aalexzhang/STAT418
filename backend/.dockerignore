@@ -1,0 +1,7 @@
+# Allow-list: only code, the model and the precomputed cube go into the image.
+# Raw CMEMS/CMIP6 NetCDF files and the old regression model stay out.
+*
+!main.py
+!requirements.txt
+!artifacts/classification_model.json
+!artifacts/feature_cube.zarr
