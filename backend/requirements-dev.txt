@@ -4,3 +4,7 @@ netCDF4==1.7.4
 pyarrow==24.0.0
 pytest==9.0.3
 httpx==0.28.1
+# CMIP6 download (build_cmip6_monthly.py)
+cftime==1.6.7
+gcsfs==2026.12.0
+scipy==1.18.1

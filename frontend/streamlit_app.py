@@ -9,6 +9,10 @@ import os
 # Base URL of the FastAPI service (a trailing /predict from older configs is tolerated)
 API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/").removesuffix("/predict")
 PRESENT = "present"
+# Fixed so that months and periods are comparable and small changes look small
+DIFF_LIMIT = 0.4
+# Months where clf_final's test AUC was below the model without ocean variables
+LOW_CONFIDENCE_MONTHS = (4, 5, 6, 9, 10)
 EXTENT = [-20, 13, 40, 65]
 MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -43,7 +47,7 @@ def to_grid(data):
 
 
 def plot_on_ax(ax, lat_axis, lon_axis, grid, title, cmap="YlOrRd",
-               vmin=0, vmax=1, label="Habitat suitability (probability)"):
+               vmin=0, vmax=1, label="Habitat suitability (probability)", extend="neither"):
     ax.add_feature(cfeature.LAND, facecolor="lightgray", zorder=0)
     ax.add_feature(cfeature.OCEAN, facecolor="aliceblue", zorder=0)
     ax.add_feature(cfeature.COASTLINE, linewidth=0.5, zorder=2)
@@ -59,7 +63,7 @@ def plot_on_ax(ax, lat_axis, lon_axis, grid, title, cmap="YlOrRd",
         zorder=1,
         shading="auto",
     )
-    plt.colorbar(mesh, ax=ax, label=label, shrink=0.7)
+    plt.colorbar(mesh, ax=ax, label=label, shrink=0.7, extend=extend)
     ax.set_title(title)
 
 
@@ -89,13 +93,16 @@ with col1:
     else:
         st.caption("Present-day climate. Future periods appear once CMIP6 projections are added.")
 
+    if period != PRESENT and month in LOW_CONFIDENCE_MONTHS:
+        st.warning("In this month, ocean conditions did not improve predictions in testing, "
+                   "so the projected change is low confidence.")
+
 with col2:
     try:
         if compare_mode:
             lat_axis, lon_axis, present = to_grid(fetch_predictions(PRESENT, month))
             _, _, future = to_grid(fetch_predictions(period, month))
             diff = future - present
-            lim = max(float(np.nanmax(np.abs(diff))), 0.05)
 
             fig, axes = plt.subplots(
                 1, 3, figsize=(21, 6),
@@ -104,7 +111,8 @@ with col2:
             plot_on_ax(axes[0], lat_axis, lon_axis, present, f"Present — {MONTH_NAMES[month-1]}")
             plot_on_ax(axes[1], lat_axis, lon_axis, future, f"{period} — {MONTH_NAMES[month-1]}")
             plot_on_ax(axes[2], lat_axis, lon_axis, diff, f"{period} minus present",
-                       cmap="RdBu_r", vmin=-lim, vmax=lim, label="Change in suitability")
+                       cmap="RdBu_r", vmin=-DIFF_LIMIT, vmax=DIFF_LIMIT, label="Change in suitability",
+                       extend="both")
 
         else:
             lat_axis, lon_axis, grid = to_grid(fetch_predictions(period, month))
@@ -118,6 +126,17 @@ with col2:
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
+
+        if compare_mode:
+            st.caption(f"Average change {np.nanmean(diff):+.3f}; largest gain {np.nanmax(diff):+.2f}, "
+                       f"largest loss {np.nanmin(diff):+.2f}.")
+        if period != PRESENT:
+            st.caption(
+                "Future climate: SSP5-8.5 (high emissions) from one climate model, UKESM1-0-LL, "
+                "added as a change to observed present-day conditions. Depth and distance to coast "
+                "are held fixed, so differences come only from temperature, salinity, sea level "
+                "and mixed layer depth. The model has moderate skill, so treat changes as "
+                "indicative.")
 
     except requests.exceptions.RequestException as e:
         st.error(f"API request failed: {e}")

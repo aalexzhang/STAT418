@@ -1,8 +1,0 @@
-{
-  "coordinates": "lat lon",
-  "_ARRAY_DIMENSIONS": [
-    "period",
-    "month",
-    "cell"
-  ]
-}

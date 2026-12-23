@@ -1,19 +1,15 @@
 {
   "feature_order": [
-    "decimalLatitude",
-    "decimalLongitude",
     "month_sin",
     "month_cos",
-    "year_centered",
     "sst",
     "mld",
     "bath",
     "sal",
     "ssh",
-    "dist_to_coast_km",
-    "sst_anomaly"
+    "dist_to_coast_km"
   ],
   "grid_step_deg": 0.25,
   "year_centered": 25,
-  "sources": "{\"present\": \"cmems_present_monthly.nc\", \"static\": \"gannet_data_3.nc\"}"
+  "sources": "{\"present\": \"cmems_present_monthly.nc\", \"2041-2060\": \"cmip6_ssp585_2041_2060_monthly.nc\", \"2081-2100\": \"cmip6_ssp585_2081_2100_monthly.nc\", \"static\": \"gannet_data_3.nc\"}"
 }

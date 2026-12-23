@@ -3,3 +3,5 @@ matplotlib==3.10.8
 cartopy==0.25.0
 numpy==2.4.1
 requests==2.34.2
+# Streamlit 1.58.0 returns 500 for images (including the maps) with starlette >= 1.8
+starlette==1.7.0

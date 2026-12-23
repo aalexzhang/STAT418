@@ -18,6 +18,6 @@ Requires the `API_URL` environment variable to point at the FastAPI base URL
 
 ## Container
 ```bash
-podman build -t gannet-app:0.2.0 .
-podman run -p 8501:8501 --cpus 1 --memory 2g -e API_URL=http://host.containers.internal:8000 gannet-app:0.2.0
+podman build -t gannet-app:0.3.0 .
+podman run -p 8501:8501 --cpus 1 --memory 2g -e API_URL=http://host.containers.internal:8000 gannet-app:0.3.0
 ```
