@@ -11,6 +11,8 @@ API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/").removesuffix
 PRESENT = "present"
 # Fixed so that months and periods are comparable and small changes look small
 DIFF_LIMIT = 0.4
+# Months where clf_final's test AUC was below the model without ocean variables
+LOW_CONFIDENCE_MONTHS = (4, 5, 6, 9, 10)
 EXTENT = [-20, 13, 40, 65]
 MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -90,6 +92,10 @@ with col1:
             period = st.selectbox("Period", periods, index=periods.index(PRESENT))
     else:
         st.caption("Present-day climate. Future periods appear once CMIP6 projections are added.")
+
+    if period != PRESENT and month in LOW_CONFIDENCE_MONTHS:
+        st.warning("In this month, ocean conditions did not improve predictions in testing, "
+                   "so the projected change is low confidence.")
 
 with col2:
     try:

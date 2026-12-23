@@ -8,7 +8,10 @@ Run offline from backend/, before build_feature_cube.py:
 The change is measured from those same years, so a mismatch shifts every map.
 
 Method, per variable, calendar month and grid cell:
-    future = CMEMS present + (CMIP6 future mean - CMIP6 baseline mean)
+    sst, sal, ssh:  future = CMEMS present + (CMIP6 future mean - CMIP6 baseline mean)
+    mld:            future = CMEMS present * (CMIP6 future mean / CMIP6 baseline mean)
+Mixed layer depth is a ratio because CMIP6 winter mixed layers can be far deeper
+than CMEMS ones, so subtracting metres would give impossible (negative) depths.
 
 Input : artifacts/cmems_present_monthly.nc (sst, sal, ssh, mld; 0.083 deg)
 Output: artifacts/cmip6_ssp585_<period>_monthly.nc, one per period, same layout
@@ -32,6 +35,7 @@ MODEL = "MOHC/UKESM1-0-LL/{exp}/r1i1p1f2/Omon/{var}/gn"
 VARS = {"tos": "sst", "sos": "sal", "zos": "ssh", "mlotst": "mld"}
 PERIODS = {"2041-2060": (2041, 2060), "2081-2100": (2081, 2100)}
 LAST_HISTORICAL_YEAR = 2014
+MLD_RATIO_MAX = 3.0  # cap on mixed layer deepening, where the CMIP6 baseline is near zero
 PAD = 5.0  # degrees of CMIP6 kept around the domain, so no target cell sits on an edge
 
 
@@ -141,23 +145,33 @@ def main():
         for var, name in VARS.items():
             da = means[var]
             points = np.column_stack([da[f"lat_{var}"].values, da[f"lon_{var}"].values])
-            change = (da.sel(window=period) - da.sel(window="baseline")).values.T
-            delta = regrid(points, change, lat, lon)
-            future = present[name].values + delta
-            ocean = np.isfinite(present[name].values)
-            print(f"  {name}: mean change {delta[ocean].mean():+.3f} "
-                  f"(range {delta[ocean].min():+.3f} .. {delta[ocean].max():+.3f})")
+            base = regrid(points, da.sel(window="baseline").values.T, lat, lon)
+            later = regrid(points, da.sel(window=period).values.T, lat, lon)
+            now = present[name].values
+            ocean = np.isfinite(now)
             if name == "mld":
-                # an additive change can push shallow cells below any real mixed layer
-                floor = float(np.nanmin(present[name].values))
+                ratio = later / np.maximum(base, 1.0)
+                capped = (ratio > MLD_RATIO_MAX)[ocean].mean()
+                floor = float(np.nanmin(now))
+                future = now * np.minimum(ratio, MLD_RATIO_MAX)
                 low = ocean & (future < floor)
                 future[low] = floor
-                print(f"    {low.sum() / ocean.sum():.1%} of values raised to the present minimum ({floor:.1f} m)")
+                print(f"  mld: median ratio {np.median(ratio[ocean]):.2f}; {capped:.1%} capped at "
+                      f"x{MLD_RATIO_MAX:g}; {low.sum() / ocean.sum():.1%} raised to {floor:.1f} m")
+            else:
+                future = now + (later - base)
+            change = future - now
+            print(f"  {name}: mean change {change[ocean].mean():+.3f} "
+                  f"(range {change[ocean].min():+.3f} .. {change[ocean].max():+.3f})")
+            for label, idx in (("Jan", 0), ("Jun", 5)):
+                o = ocean[idx]
+                print(f"      {label}: CMEMS present {now[idx][o].mean():8.2f} | CMIP6 baseline "
+                      f"{base[idx][o].mean():8.2f} | applied change {change[idx][o].mean():+.2f}")
             out[name] = (present[name].dims, future.astype("float32"))
         out.attrs = {
             "scenario": "ssp585", "model": "UKESM1-0-LL r1i1p1f2", "period": period,
             "baseline": f"{args.baseline[0]}-{args.baseline[1]}",
-            "method": "CMEMS present + (CMIP6 future - CMIP6 baseline), per calendar month",
+            "method": "per calendar month; additive CMIP6 change for sst, sal, ssh; ratio for mld",
         }
         path = ARTIFACTS / f"cmip6_ssp585_{period.replace('-', '_')}_monthly.nc"
         out.to_netcdf(path)
