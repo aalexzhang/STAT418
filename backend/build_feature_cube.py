@@ -26,11 +26,12 @@ STATIC_FILE = ARTIFACTS / "gannet_data_3.nc"
 OUT_FILE = ARTIFACTS / "feature_cube.zarr"
 
 # period name -> monthly file with sst, sal, ssh, mld on the CMEMS 0.083 deg grid.
-# Future entries must be bias-corrected monthly means with the same layout, e.g.
-#   "2040-2060": ARTIFACTS / "cmip6_ssp585_2040_2060_monthly.nc",
-PERIODS = {
-    "present": PRESENT_FILE,
+# Future files come from build_cmip6_monthly.py; periods without a file are skipped.
+FUTURE = {
+    "2041-2060": ARTIFACTS / "cmip6_ssp585_2041_2060_monthly.nc",
+    "2081-2100": ARTIFACTS / "cmip6_ssp585_2081_2100_monthly.nc",
 }
+PERIODS = {"present": PRESENT_FILE} | {k: v for k, v in FUTURE.items() if v.exists()}
 PRESENT = "present"
 
 COARSEN = 3          # 3 x 0.0833 deg = 0.25 deg
@@ -126,17 +127,21 @@ def build():
         with xr.open_dataset(PERIODS[period]) as src:
             fields = {v: coarsen(src[v]).values.reshape(len(months), -1)[:, ocean_idx] for v in ENV_VARS}
         for m, month in enumerate(months):
-            arrays["decimalLatitude"][p, m] = lats
-            arrays["decimalLongitude"][p, m] = lons
-            arrays["month_sin"][p, m] = np.sin(2 * np.pi * month / 12)
-            arrays["month_cos"][p, m] = np.cos(2 * np.pi * month / 12)
-            arrays["year_centered"][p, m] = YEAR_CENTERED
-            for v in ENV_VARS:
-                arrays[v][p, m] = fields[v][m]
-            arrays["bath"][p, m] = bath
-            arrays["dist_to_coast_km"][p, m] = dist
-            arrays["sst_anomaly"][p, m] = sst_anomaly(
-                fields["sst"][m], climatology, [month] * n_cells, lats, lons)
+            values = {
+                "decimalLatitude": lats,
+                "decimalLongitude": lons,
+                "month_sin": np.sin(2 * np.pi * month / 12),
+                "month_cos": np.cos(2 * np.pi * month / 12),
+                "year_centered": YEAR_CENTERED,
+                "bath": bath,
+                "dist_to_coast_km": dist,
+                **{v: fields[v][m] for v in ENV_VARS},
+            }
+            if "sst_anomaly" in arrays:
+                values["sst_anomaly"] = sst_anomaly(
+                    fields["sst"][m], climatology, [month] * n_cells, lats, lons)
+            for name in feature_order:  # only what the model was trained on
+                arrays[name][p, m] = values[name]
 
     for name, arr in arrays.items():
         if np.issubdtype(arr.dtype, np.floating) and np.isnan(arr).any():

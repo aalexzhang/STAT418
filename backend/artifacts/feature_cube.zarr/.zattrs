@@ -1,17 +1,13 @@
 {
   "feature_order": [
-    "decimalLatitude",
-    "decimalLongitude",
     "month_sin",
     "month_cos",
-    "year_centered",
     "sst",
     "mld",
     "bath",
     "sal",
     "ssh",
-    "dist_to_coast_km",
-    "sst_anomaly"
+    "dist_to_coast_km"
   ],
   "grid_step_deg": 0.25,
   "year_centered": 25,

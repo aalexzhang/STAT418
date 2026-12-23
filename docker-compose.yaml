@@ -1,13 +1,13 @@
 services:
   api:
     build: ./backend
-    image: gannet-api:0.2.0
+    image: gannet-api:0.3.0
     ports:
       - "8000:8000"
 
   app:
     build: ./frontend
-    image: gannet-app:0.2.0
+    image: gannet-app:0.3.0
     ports:
       - "8501:8501"
     depends_on:

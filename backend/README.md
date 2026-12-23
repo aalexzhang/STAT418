@@ -22,6 +22,7 @@ Built offline from the fixed inputs in `artifacts/` (not shipped in the image):
 
 ```bash
 pip install -r requirements-dev.txt
+python build_cmip6_monthly.py --baseline START END   # years averaged in cmems_present_monthly.nc
 python build_feature_cube.py [--report out_of_range.csv]
 ```
 
@@ -32,9 +33,10 @@ python build_feature_cube.py [--report out_of_range.csv]
 - `year_centered` = 25 (2018, last training year) for every period.
 - The present period must lie within `data/feature_ranges.json` or the build fails
   without writing the cube; future periods are only reported.
-- To add a future period, register its bias-corrected monthly file in `PERIODS`
-  in `build_feature_cube.py` and rebuild. The frontend shows the period selector and
-  compare mode automatically.
+- Future periods (2041-2060, 2081-2100) use UKESM1-0-LL under SSP5-8.5.
+  `build_cmip6_monthly.py` adds the CMIP6 change since the baseline to the CMEMS
+  present, per calendar month. The cube builder picks up whichever files exist, and
+  the frontend then shows the period selector and compare mode.
 
 ## Tests
 ```bash
@@ -48,8 +50,8 @@ uvicorn main:app --reload --port 8000
 
 ## Container
 ```bash
-podman build -t gannet-api:0.2.0 .
-podman run -p 8000:8000 --cpus 1 --memory 1g gannet-api:0.2.0
+podman build -t gannet-api:0.3.0 .
+podman run -p 8000:8000 --cpus 1 --memory 1g gannet-api:0.3.0
 ```
 Only `main.py`, the model JSON and the feature cube go into the image
 (see `.containerignore`). The server listens on `$PORT` (Cloud Run), default 8000.
