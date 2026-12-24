@@ -1,6 +1,6 @@
 notebooks/
 backend/artifacts/*.nc
 backend/artifacts/*.pkl
-backend/tests/
 old/
-backend/__pycache__/
+__pycache__/
+*.patch
