@@ -4,3 +4,5 @@ backend/artifacts/*.pkl
 old/
 __pycache__/
 *.patch
+*.csv
+*.ipynb
