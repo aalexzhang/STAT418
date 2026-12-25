@@ -38,6 +38,16 @@ def test_predict_is_cached(client):
     assert a == b
 
 
+def test_predict_gzip_only_when_accepted(client):
+    params = {"period": "present", "month": 6}
+    zipped = client.get("/predict", params=params, headers={"Accept-Encoding": "gzip"})
+    plain = client.get("/predict", params=params, headers={"Accept-Encoding": "identity"})
+    assert zipped.status_code == plain.status_code == 200
+    assert zipped.headers["content-encoding"] == "gzip"
+    assert "content-encoding" not in plain.headers
+    assert zipped.json() == plain.json()
+
+
 @pytest.mark.parametrize("params", [
     {"period": "present", "month": 0},
     {"period": "present", "month": 13},
