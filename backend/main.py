@@ -8,6 +8,7 @@ import pandas as pd
 import xarray as xr
 import xgboost as xgb
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.gzip import GZipMiddleware
 
 BASE = Path(__file__).resolve().parent
 MODEL_PATH = Path(os.getenv("MODEL_PATH", BASE / "artifacts" / "classification_model.json"))
@@ -51,6 +52,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Northern Gannet habitat suitability", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
 
 
 @app.get("/health", summary="Liveness probe")
